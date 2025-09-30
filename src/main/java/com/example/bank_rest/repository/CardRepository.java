@@ -25,6 +25,6 @@ public interface CardRepository extends JpaRepository<Card, Long> {
     void setCardStatusById(@Param("status") String status, @Param("id") Long id);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT * FROM FROM Cards WHERE id = :id")
+    @Query("SELECT c FROM Card c WHERE c.id = :id")
     Optional<Card> findCardByIdWithPessimisticLock(@Param("id") Long id);
 }

@@ -41,4 +41,8 @@ public class TransferDTO implements Validatable {
             throw new ConstraintViolationException(violations);
         }
     }
+
+    public TransferDTO() {
+        this.created_at = LocalDateTime.now();
+    }
 }

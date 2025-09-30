@@ -32,4 +32,4 @@ databaseChangeLog:
         - addNotNullConstraint:
             tableName: cards
             columnName: version
-            columnDataType: BIGINT\\
+            columnDataType: BIGINT
