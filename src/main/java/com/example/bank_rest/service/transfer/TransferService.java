@@ -1,26 +1,23 @@
-package com.example.bank_rest.service;
+package com.example.bank_rest.service.transfer;
 
-import com.example.bank_rest.dto.CardDTO;
 import com.example.bank_rest.dto.TransferDTO;
 import com.example.bank_rest.entity.Card;
 import com.example.bank_rest.entity.Transfer;
-import com.example.bank_rest.exception.CardDoesNotFound;
+import com.example.bank_rest.event.TransferEvent;
+import com.example.bank_rest.exception.CardNotFound;
 import com.example.bank_rest.exception.TransferFailedException;
+import com.example.bank_rest.exception.TransferNotFound;
 import com.example.bank_rest.repository.CardRepository;
 import com.example.bank_rest.repository.TransferRepository;
 import com.example.bank_rest.util.converter.DTOConverterFactory;
 import com.example.bank_rest.util.converter.EntityConverter;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.OptimisticLockException;
-import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
-import jakarta.validation.Validator;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
-import java.lang.reflect.Array;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
@@ -35,9 +32,10 @@ import java.util.stream.Stream;
 public class TransferService {
 
     private final TransferRepository transferRepository;
-    private final Validator validator;
     private final DTOConverterFactory converterFactory;
     private final CardRepository cardRepository;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     public TransferDTO transferMoney(TransferDTO transferDTO) {
         int maxRetries = 3;
@@ -59,6 +57,17 @@ public class TransferService {
             }
         }
         throw new TransferFailedException("Unexpected error");
+    }
+
+    public TransferDTO processTransfer(TransferDTO transferDTO) {
+        try {
+            TransferDTO transfer = attemptTransfer(transferDTO);
+            eventPublisher.publishEvent(new TransferEvent(this, transfer, true));
+            return transfer;
+        } catch (Exception e) {
+            eventPublisher.publishEvent(new TransferEvent(this, transferDTO, false));
+            throw e;
+        }
     }
 
     private TransferDTO attemptTransfer(TransferDTO transferDTO) {
@@ -93,13 +102,19 @@ public class TransferService {
                 .collect(Collectors.toList());
 
         Card firstCard = cardRepository.findCardByIdWithPessimisticLock(sortedIds.get(0))
-                .orElseThrow(() -> new CardDoesNotFound("Card not found: " + sortedIds.get(0)));
+                .orElseThrow(() -> new CardNotFound("Card not found: " + sortedIds.get(0)));
 
         Card secondCard = cardRepository.findCardByIdWithPessimisticLock(sortedIds.get(1))
-                .orElseThrow(() -> new CardDoesNotFound("Card not found: " + sortedIds.get(1)));
+                .orElseThrow(() -> new CardNotFound("Card not found: " + sortedIds.get(1)));
 
         return fromCardId.equals(sortedIds.get(0)) ?
                 Arrays.asList(firstCard, secondCard) : Arrays.asList(secondCard, firstCard);
+    }
+
+    public TransferDTO getTransfer(Long id) {
+        Transfer transfer = transferRepository.findById(id).orElseThrow(() ->
+                new TransferNotFound("Transfer with this id was not found"));
+        return getConverter().toDto(transfer);
     }
 
     private EntityConverter<Transfer, TransferDTO> getConverter() {

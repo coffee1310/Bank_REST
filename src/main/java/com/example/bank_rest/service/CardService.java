@@ -2,7 +2,7 @@ package com.example.bank_rest.service;
 
 import com.example.bank_rest.dto.CardDTO;
 import com.example.bank_rest.entity.Card;
-import com.example.bank_rest.exception.CardDoesNotFound;
+import com.example.bank_rest.exception.CardNotFound;
 import com.example.bank_rest.exception.UserDoesNotExistException;
 import com.example.bank_rest.repository.CardRepository;
 import com.example.bank_rest.util.Encryptor.DeterministicEncryptor;
@@ -62,20 +62,20 @@ public class CardService {
                 .map(Optional::get).toList();
     }
 
-    public CardDTO getCard(Long id) throws CardDoesNotFound {
+    public CardDTO getCard(Long id) throws CardNotFound {
         EntityConverter<Card, CardDTO> converter = converterFactory.getConverter(Card.class, CardDTO.class);
 
         Card card = cardRepository.getCardById(id)
-                .orElseThrow(() -> new CardDoesNotFound("Card with this id was not found"));
+                .orElseThrow(() -> new CardNotFound("Card with this id was not found"));
         return converter.toDto(card);
     }
 
     @Transactional
-    public CardDTO setCardStatus(Long id, String status) throws CardDoesNotFound {
+    public CardDTO setCardStatus(Long id, String status) throws CardNotFound {
         EntityConverter<Card, CardDTO> converter = converterFactory.getConverter(Card.class, CardDTO.class);
 
         Card card = cardRepository.getCardById(id)
-                .orElseThrow(() -> new CardDoesNotFound("Card with this id was not found"));
+                .orElseThrow(() -> new CardNotFound("Card with this id was not found"));
 
         cardRepository.setCardStatusById(status, id);
         card.setStatus(status);
@@ -83,11 +83,11 @@ public class CardService {
         return converter.toDto(card);
     }
 
-    public CardDTO getCardByIdAndUsername(Long id, String username) throws CardDoesNotFound {
+    public CardDTO getCardByIdAndUsername(Long id, String username) throws CardNotFound {
         EntityConverter<Card, CardDTO> converter = converterFactory.getConverter(Card.class, CardDTO.class);
 
         Card card = cardRepository.getCardByIdAndUser_Username(id, username)
-                .orElseThrow(() -> new CardDoesNotFound("Card with this id was not found"));
+                .orElseThrow(() -> new CardNotFound("Card with this id was not found"));
 
         return converter.toDto(card);
     }

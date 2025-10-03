@@ -1,12 +1,10 @@
 package com.example.bank_rest.controller;
 
 import com.example.bank_rest.dto.CardDTO;
-import com.example.bank_rest.dto.TransferDTO;
-import com.example.bank_rest.exception.CardDoesNotFound;
+import com.example.bank_rest.exception.CardNotFound;
 import com.example.bank_rest.exception.UserDoesNotExistException;
 import com.example.bank_rest.service.CardService;
 
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -43,27 +41,27 @@ public class CardController {
 
     @GetMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> getCard(@PathVariable Long id) throws CardDoesNotFound {
+    public ResponseEntity<?> getCard(@PathVariable Long id) throws CardNotFound {
         CardDTO card = cardService.getCard(id);
         return new ResponseEntity<>(card, HttpStatus.OK);
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> blockCard(@PathVariable Long id) throws CardDoesNotFound {
+    public ResponseEntity<?> blockCard(@PathVariable Long id) throws CardNotFound {
         CardDTO card = cardService.setCardStatus(id, "BLOCKED");
         return new ResponseEntity<>(card, HttpStatus.OK);
     }
 
     @GetMapping("/{id}/number")
-    public ResponseEntity<?> getCardNumber(@PathVariable Long id) throws CardDoesNotFound {
+    public ResponseEntity<?> getCardNumber(@PathVariable Long id) throws CardNotFound {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         CardDTO cardDTO = cardService.getCardByIdAndUsername(id, username);
         return new ResponseEntity<>(cardDTO.getMaskedNumber(), HttpStatus.OK);
     }
 
     @GetMapping("/{id}/balance")
-    public ResponseEntity<?> getCardBalance(@PathVariable Long id) throws CardDoesNotFound {
+    public ResponseEntity<?> getCardBalance(@PathVariable Long id) throws CardNotFound {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         CardDTO cardDTO = cardService.getCardByIdAndUsername(id, username);
         return new ResponseEntity<>(cardDTO.getBalance().toString(), HttpStatus.OK);

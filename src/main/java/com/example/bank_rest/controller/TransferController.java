@@ -1,17 +1,12 @@
 package com.example.bank_rest.controller;
 
 import com.example.bank_rest.dto.TransferDTO;
-import com.example.bank_rest.entity.Transfer;
-import com.example.bank_rest.service.TransferService;
+import com.example.bank_rest.service.transfer.TransferService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequiredArgsConstructor
@@ -23,7 +18,13 @@ public class TransferController {
 
     @PostMapping
     public ResponseEntity<?> createTransfer(@RequestBody TransferDTO transferDTO) {
-        TransferDTO transfer = transferService.transferMoney(transferDTO);
+        TransferDTO transfer = transferService.processTransfer(transferDTO);
         return new ResponseEntity<>(transfer, HttpStatus.CREATED);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getTransfer(@PathVariable Long id) {
+        TransferDTO transfer = transferService.getTransfer(id);
+        return new ResponseEntity<>(transfer, HttpStatus.OK);
     }
 }

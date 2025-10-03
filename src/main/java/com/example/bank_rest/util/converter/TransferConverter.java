@@ -1,15 +1,12 @@
 package com.example.bank_rest.util.converter;
 
-import com.example.bank_rest.dto.CardDTO;
 import com.example.bank_rest.dto.TransferDTO;
 import com.example.bank_rest.entity.Card;
 import com.example.bank_rest.entity.Transfer;
-import com.example.bank_rest.entity.User;
-import com.example.bank_rest.exception.CardDoesNotFound;
+import com.example.bank_rest.exception.CardNotFound;
 import com.example.bank_rest.exception.UserDoesNotExistException;
 import com.example.bank_rest.repository.CardRepository;
 import com.example.bank_rest.repository.TransferRepository;
-import com.example.bank_rest.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -45,8 +42,8 @@ public class TransferConverter implements EntityConverter<Transfer, TransferDTO>
         return transferDTO;
     }
 
-    private Card getCard(Long id) throws CardDoesNotFound {
-        return cardRepository.getCardById(id).orElseThrow(() -> new CardDoesNotFound("Card with this id doesn't exist"));
+    private Card getCard(Long id) throws CardNotFound {
+        return cardRepository.getCardById(id).orElseThrow(() -> new CardNotFound("Card with this id doesn't exist"));
     }
 
 }
