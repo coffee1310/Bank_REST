@@ -1,0 +1,37 @@
+databaseChangeLog:
+  - changeSet:
+      id: add_countTransactionsInLastHourByCard_id_function
+      author: anton.golovin
+      changes:
+        - sql:
+            sql: |
+              CREATE OR REPLACE FUNCTION countTransactionsInLastHourByCard_id(card_id BIGINT)
+              RETURNS INTEGER
+              LANGUAGE plpgsql
+              AS $func$
+              DECLARE
+                  transaction_count INTEGER;
+              BEGIN
+                  SELECT COUNT(*) INTO transaction_count
+                  FROM transfers
+                  WHERE created_at > NOW() - INTERVAL '1 hour'
+                    AND (card_from = card_id OR card_to = card_id);
+              
+                  RETURN transaction_count;
+              END;
+              $func$;
+            stripComments: false
+            splitStatements: false
+            endDelimiter: $func$
+
+  - changeSet:
+      id: create_indexes_for_function_performance
+      author: anton.golovin
+      changes:
+        - sql:
+            sql: |
+              CREATE INDEX IF NOT EXISTS idx_transfers_card_from_created_at 
+              ON transfers(card_from, created_at);
+              
+              CREATE INDEX IF NOT EXISTS idx_transfers_card_to_created_at 
+              ON transfers(card_to, created_at);
