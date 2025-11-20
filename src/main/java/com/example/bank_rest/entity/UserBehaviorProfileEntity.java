@@ -21,7 +21,9 @@ import java.util.Set;
 @Entity
 @Table(name = "user_behavior_profiles")
 @Cache(usage = CacheConcurrencyStrategy.READ_WRITE)
-public class UserBehaviorProfile {
+@Builder
+@AllArgsConstructor
+public class UserBehaviorProfileEntity {
 
     @Id
     @Column(name = "id")
@@ -131,7 +133,7 @@ public class UserBehaviorProfile {
         Class<?> thisEffectiveClass = this instanceof HibernateProxy proxy ?
                 proxy.getHibernateLazyInitializer().getPersistentClass() : this.getClass();
         if (thisEffectiveClass != oEffectiveClass) return false;
-        UserBehaviorProfile that = (UserBehaviorProfile) o;
+        UserBehaviorProfileEntity that = (UserBehaviorProfileEntity) o;
         return getId() != null && Objects.equals(getId(), that.getId());
     }
 

@@ -121,11 +121,6 @@ public class FraudDetectionService {
             score += 10;
         }
 
-        if (!profile.isUsualTransactionTime(LocalDateTime.now())) {
-            indicators.add(FraudIndicator.UNUSUAL_TIME);
-            score += 10;
-        }
-
         return score;
     }
 
@@ -172,6 +167,7 @@ public class FraudDetectionService {
 
     private UserBehaviorProfile getUserBehaviorProfile(Long cardId) {
         // Заглушка - в реальности можно кэшировать этот профиль
+
         UserBehaviorProfile profile = new UserBehaviorProfile();
         profile.getFrequentRecipients().add(123L); // Пример частого получателя
         profile.getFrequentRecipients().add(456L);
