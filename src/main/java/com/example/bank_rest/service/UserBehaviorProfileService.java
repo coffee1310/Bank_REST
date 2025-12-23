@@ -8,7 +8,6 @@ import com.example.bank_rest.repository.UserBehaviorProfileRepository;
 import com.example.bank_rest.repository.redis.UserBehaviorProfileRedisRepository;
 import com.example.bank_rest.util.converter.DTOConverterFactory;
 import com.example.bank_rest.util.converter.EntityConverter;
-import com.example.bank_rest.util.converter.UserBehaviorProfileConverter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
