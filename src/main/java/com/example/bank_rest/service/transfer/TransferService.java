@@ -1,5 +1,6 @@
 package com.example.bank_rest.service.transfer;
 
+import com.example.bank_rest.dto.FraudRisk;
 import com.example.bank_rest.dto.TransferDTO;
 import com.example.bank_rest.entity.Card;
 import com.example.bank_rest.entity.Transfer;
@@ -9,6 +10,7 @@ import com.example.bank_rest.exception.TransferFailedException;
 import com.example.bank_rest.exception.TransferNotFound;
 import com.example.bank_rest.repository.CardRepository;
 import com.example.bank_rest.repository.TransferRepository;
+import com.example.bank_rest.service.FraudDetectionService;
 import com.example.bank_rest.util.converter.DTOConverterFactory;
 import com.example.bank_rest.util.converter.EntityConverter;
 import jakarta.transaction.Transactional;
@@ -28,11 +30,16 @@ public class TransferService {
     private final DTOConverterFactory converterFactory;
 
     private final ApplicationEventPublisher eventPublisher;
-
     private final TransferOperationService transferOperationService;
+
+    private FraudDetectionService fraudDetectionService;
+
 
     public TransferDTO processTransfer(TransferDTO transferDTO) {
         try {
+            FraudRisk fraudRisk = fraudDetectionService.assessTransferRisk(transferDTO);
+            log.debug(String.valueOf(fraudRisk));
+
             TransferDTO transfer = transferOperationService.transferMoney(transferDTO);
             eventPublisher.publishEvent(new TransferEvent(this, transfer, true));
             return transfer;

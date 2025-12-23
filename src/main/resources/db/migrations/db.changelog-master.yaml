@@ -12,3 +12,5 @@ databaseChangeLog:
       file: db/migrations/v5__add_version_to_cards.yaml
   - include:
       file: db/migrations/v6__add_countTransactionsInLastHourByCard_id_function.yaml
+  - include:
+      file: db/migrations/v7__add_table_user_behavior_profiles.yaml

@@ -1,6 +1,5 @@
 package com.example.bank_rest.service;
 
-
 import com.example.bank_rest.dto.FraudRisk;
 import com.example.bank_rest.dto.TransferDTO;
 import com.example.bank_rest.dto.UserBehaviorProfile;
@@ -11,9 +10,9 @@ import com.example.bank_rest.repository.TransferRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
@@ -26,12 +25,14 @@ public class FraudDetectionService {
 
     private final TransferRepository transferRepository;
     private final CardRepository cardRepository;
+    private final UserBehaviorProfileService profileService;
 
     private static final BigDecimal LARGE_AMOUNT_THRESHOLD = BigDecimal.valueOf(100000);
     private static final BigDecimal DAILY_LIMIT = BigDecimal.valueOf(50000);
     private static final int HOURLY_TRANSACTION_LIMIT = 10;
     private static final int DAILY_TRANSACTION_LIMIT = 50;
 
+    @Transactional
     public FraudRisk assessTransferRisk(TransferDTO transferDTO) {
         List<FraudIndicator> indicators = new ArrayList<>();
         int riskScore = 0;
@@ -43,6 +44,9 @@ public class FraudDetectionService {
 
         FraudRiskLevel level = determineRiskLevel(riskScore);
         String recommendation = generateRecommendation(level, indicators);
+
+        // Обновляем профиль пользователя после оценки риска
+        updateUserBehaviorProfile(transferDTO, indicators, riskScore);
 
         return FraudRisk.builder()
                 .riskLevel(level)
@@ -88,6 +92,12 @@ public class FraudDetectionService {
                     lastHourCount, transfer.getCard_from_id());
         }
 
+        int dailyCount = getDailyTransactionCount(transfer.getCard_from_id());
+        if (dailyCount >= DAILY_TRANSACTION_LIMIT) {
+            indicators.add(FraudIndicator.DAILY_LIMIT_EXCEEDED);
+            score += 25;
+        }
+
         return score;
     }
 
@@ -96,6 +106,7 @@ public class FraudDetectionService {
 
         LocalTime transactionTime = LocalDateTime.now().toLocalTime();
 
+        // Ночное время (1:00-5:00)
         if (transactionTime.isAfter(LocalTime.of(1, 0)) &&
                 transactionTime.isBefore(LocalTime.of(5, 0))) {
             indicators.add(FraudIndicator.UNUSUAL_TIME);
@@ -111,13 +122,22 @@ public class FraudDetectionService {
 
         UserBehaviorProfile profile = getUserBehaviorProfile(transfer.getCard_from_id());
 
-        if (transfer.getAmount().compareTo(profile.getAverageAmount().multiply(BigDecimal.valueOf(3))) > 0) {
+        // Сумма значительно превышает обычную
+        if (profile.getAverageAmount().compareTo(BigDecimal.ZERO) > 0 &&
+                transfer.getAmount().compareTo(profile.getAverageAmount().multiply(BigDecimal.valueOf(3))) > 0) {
             indicators.add(FraudIndicator.UNUSUAL_AMOUNT_PATTERN);
             score += 15;
         }
 
+        // Новый получатель
         if (!profile.getFrequentRecipients().contains(transfer.getCard_to_id())) {
             indicators.add(FraudIndicator.NEW_RECIPIENT);
+            score += 10;
+        }
+
+        // Необычное время для пользователя
+        if (!profile.isUsualTransactionTime(LocalDateTime.now())) {
+            indicators.add(FraudIndicator.UNUSUAL_TIME);
             score += 10;
         }
 
@@ -125,15 +145,14 @@ public class FraudDetectionService {
     }
 
     private boolean isSuspiciousAmount(BigDecimal amount) {
+        // Кратные 1000
         if (amount.remainder(BigDecimal.valueOf(1000)).compareTo(BigDecimal.ZERO) == 0) {
             return true;
         }
 
-        if (amount.remainder(BigDecimal.valueOf(100)).compareTo(BigDecimal.valueOf(99)) == 0) {
-            return true;
-        }
-
-        return false;
+        // Суммы вида X.99
+        BigDecimal fractional = amount.remainder(BigDecimal.ONE);
+        return fractional.compareTo(BigDecimal.valueOf(0.99)) == 0;
     }
 
     private FraudRiskLevel determineRiskLevel(int score) {
@@ -157,20 +176,67 @@ public class FraudDetectionService {
     }
 
     private BigDecimal getDailyTotalForCard(Long cardId) {
-        return BigDecimal.valueOf(15000);
+        return transferRepository.getDailyTotalByCardId(cardId, LocalDateTime.now().toLocalDate())
+                .orElse(BigDecimal.ZERO);
     }
 
     private int getLastHourTransactionCount(Long cardId) {
         return transferRepository.countTransactionsInLastHourByCard_id(cardId);
     }
 
+    private int getDailyTransactionCount(Long cardId) {
+        return transferRepository.countTransactionsTodayByCardId(cardId, LocalDateTime.now().toLocalDate());
+    }
 
     private UserBehaviorProfile getUserBehaviorProfile(Long cardId) {
-        // Заглушка - в реальности можно кэшировать этот профиль
+        return profileService.getProfile(cardId);
+    }
 
-        UserBehaviorProfile profile = new UserBehaviorProfile();
-        profile.getFrequentRecipients().add(123L); // Пример частого получателя
-        profile.getFrequentRecipients().add(456L);
-        return profile;
+    private void updateUserBehaviorProfile(TransferDTO transfer, List<FraudIndicator> indicators, int riskScore) {
+        try {
+            UserBehaviorProfile profile = profileService.getProfile(transfer.getCard_from_id());
+
+            // Обновляем статистику
+            profile.setTotalTransactionsCount(profile.getTotalTransactionsCount() + 1);
+            profile.setDailyTransactionCount(profile.getDailyTransactionCount() + 1);
+
+            // Обновляем суммы
+            profile.setTotalTransferredAmount(
+                    profile.getTotalTransferredAmount().add(transfer.getAmount())
+            );
+
+            // Пересчитываем среднюю сумму
+            if (profile.getTotalTransactionsCount() > 0) {
+                BigDecimal newAverage = profile.getTotalTransferredAmount()
+                        .divide(BigDecimal.valueOf(profile.getTotalTransactionsCount()), 2, BigDecimal.ROUND_HALF_UP);
+                profile.setAverageAmount(newAverage);
+            }
+
+            // Обновляем максимальную сумму
+            if (transfer.getAmount().compareTo(profile.getMaxAmount()) > 0) {
+                profile.setMaxAmount(transfer.getAmount());
+            }
+
+            // Добавляем получателя
+            profile.getFrequentRecipients().add(transfer.getCard_to_id());
+
+            // Добавляем время транзакции
+            profile.getUsualTransactionTimes().add(
+                    LocalDateTime.now().toLocalTime().withMinute(0).withSecond(0).withNano(0)
+            );
+
+            // Обновляем риск-профиль
+            profile.setFraudRiskScore(riskScore);
+            profile.setIsHighRisk(riskScore >= 40);
+            profile.setLastUpdated(LocalDateTime.now());
+
+            // Сохраняем обновленный профиль
+            profileService.saveProfile(profile);
+
+            log.debug("User behavior profile updated for card: {}", transfer.getCard_from_id());
+
+        } catch (Exception e) {
+            log.error("Error updating user behavior profile for card: {}", transfer.getCard_from_id(), e);
+        }
     }
 }

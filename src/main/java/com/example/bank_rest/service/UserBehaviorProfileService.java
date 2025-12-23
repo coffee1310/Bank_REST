@@ -48,6 +48,11 @@ public class UserBehaviorProfileService {
         return createDefaultProfile(cardId);
     }
 
+    public void saveProfile(UserBehaviorProfile profile) {
+        redisRepository.add(profile);
+        log.info("Profile saved to cache for card: {}", profile.getCardId());
+    }
+
     private UserBehaviorProfile createDefaultProfile(Long cardId) {
         EntityConverter<Card, CardDTO> card_converter = converterFactory.getConverter(Card.class, CardDTO.class);
         EntityConverter<UserBehaviorProfileEntity, UserBehaviorProfile> profile_converter = converterFactory

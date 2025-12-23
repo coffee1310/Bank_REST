@@ -1,0 +1,87 @@
+databaseChangeLog:
+  - changeSet:
+      id: add_user_behavior_profiles
+      author: anton.golovin
+      changes:
+        - createTable:
+            tableName: user_behavior_profiles
+            columns:
+              - column:
+                  name: id
+                  type: BIGINT
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: card_id
+                  type: BIGINT
+                  constraints:
+                    nullable: false
+                    unique: true
+                    foreignKeyName: fk_user_behavior_profile_card
+                    references: cards(id)
+              - column:
+                  name: total_transfers_count
+                  type: INTEGER
+                  defaultValue: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: successful_transfers_count
+                  type: INTEGER
+                  defaultValue: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: avg_transfer_amount
+                  type: DECIMAL(15,2)
+                  defaultValue: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: max_transfer_amount
+                  type: DECIMAL(15,2)
+                  defaultValue: 50000.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: total_transferred_amount
+                  type: DECIMAL(15,2)
+                  defaultValue: 0.00
+                  constraints:
+                    nullable: false
+              - column:
+                  name: fraud_risk_score
+                  type: INTEGER
+                  defaultValue: 0
+                  constraints:
+                    nullable: false
+              - column:
+                  name: is_high_risk
+                  type: BOOLEAN
+                  defaultValue: false
+                  constraints:
+                    nullable: false
+              - column:
+                  name: last_risk_assessment
+                  type: TIMESTAMP
+              - column:
+                  name: created_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+              - column:
+                  name: updated_at
+                  type: TIMESTAMP
+                  defaultValueComputed: CURRENT_TIMESTAMP
+                  constraints:
+                    nullable: false
+
+        - createIndex:
+            tableName: user_behavior_profiles
+            indexName: idx_user_behavior_profile_card
+            columns:
+              - column:
+                  name: card_id
